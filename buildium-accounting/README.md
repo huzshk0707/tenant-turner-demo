@@ -1,5 +1,7 @@
 # Buildium accounting practice references
 
+**[Start Fiza’s accounting course and screen capture map](accounting-course.md)** for the exact screens to open, a fictional practice month and a month-end answer key.
+
 Start with the lease ledger, follow the payment into the bank register, and then follow a vendor invoice through payment. The final two chapters show how to report those transactions to an owner. Use the screenshot links at each step to inspect the original recording, help illustration, or report sample.
 
 | Chapter | What to practice |
