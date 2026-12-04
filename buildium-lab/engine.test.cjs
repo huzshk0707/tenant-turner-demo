@@ -1,0 +1,53 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),L=require('./engine.js');
+function june(s,key,basis='Accrual'){return L.report(s,{key,property:'maple',from:L.start,to:L.now,basis,includeIncome:true,includeDetails:true})}
+const line=(r,k)=>r.rows.find(x=>x[0]===k).at(-1);
+const billInput={property:'maple',unit:'1',date:'2026-06-05',due:'2026-06-15',vendor:'Maple Plumbing',amount:'150',account:'Repairs & Maintenance',memo:'Leaky faucet',attachment:'invoice-demo.pdf'};
+test('cumulative month: charge → receipt → deposit → bill → check → report → owner',()=>{
+ const s=L.seed(),c=L.charge(s,{lease:'L100',date:L.start,amount:'1200',account:L.ac.rent});
+ const p=L.receive(s,{lease:'L100',date:'2026-06-03',charge:c.id,amount:'1000',method:'Check',reference:'104'});
+ assert.equal(L.remaining(s,c),20000);assert.equal(L.waiting(s).length,1);
+ L.deposit(s,{date:'2026-06-04',ids:[p.id]});assert.equal(L.waiting(s).length,0);
+ assert.equal(L.balance(s,L.ac.bank,L.now,'maple'),600000);
+ const b=L.bill(s,billInput);
+ assert.equal(line(june(s,'Unpaid bills by property'),'18 Maple Court'),'$150.00');
+ assert.equal(line(june(s,'Unpaid bills by vendor'),'Maple Plumbing'),'$150.00');
+ L.pay(s,{date:'2026-06-10',ids:[b.id],reference:'501'});assert.deepEqual(june(s,'Unpaid bills by property').rows,[]);
+ assert.equal(line(june(s,'Cash flow statement'),'Ending operating cash'),'$5,850.00');
+ assert.equal(line(june(s,'Income statement'),'Net income'),'$1,050.00');
+ assert.equal(line(june(s,'Income statement','Cash'),'Net income'),'$850.00');
+ assert.equal(line(june(s,'Balance sheet'),'Total assets'),'$6,050.00');
+ assert.equal(line(june(s,'Balance sheet'),'Total liabilities and equity'),'$6,050.00');
+ assert.equal(line(june(s,'Rent roll'),'18 Maple Court'),'$200.00');
+ assert.equal(line(june(s,'Delinquent tenants'),'Taylor Reed'),'$200.00');
+ assert.ok(june(s,'Income statement detailed').rows.some(r=>r.includes('Leaky faucet')));
+ assert.ok(june(s,'Income statement by unit').rows.some(r=>r.includes('1')));
+ assert.equal(line(june(s,'Rental owner statement'),'Ending operating cash'),'$5,850.00');
+ const w=L.makeBatch(s,{property:'maple',reports:['Balance sheet','Rental owner statement'],from:L.start,to:L.now,attach:[b.id]});
+ assert.equal(w.status,'Generated');assert.equal(w.reports.length,2);assert.deepEqual(w.attach,[b.id]);
+ assert.throws(()=>L.share(s,{id:w.id,owner:'Other',filename:'June'}),/fictional/);
+ assert.equal(L.share(s,{id:w.id,owner:'Avery Morgan',filename:'June packet'}).status,'Shared (simulation)');
+});
+test('validation rejects invalid dates, excess cash, invalid coding and duplicates',()=>{
+ const s=L.seed();
+ assert.throws(()=>L.date('2026-06-31'),/valid date/);
+ assert.throws(()=>L.cents('1e5'),/decimal/);
+ assert.equal(L.cents('10.01'),1001);
+ const c=L.charge(s,{lease:'L100',date:L.start,amount:'1200',account:L.ac.rent});
+ const base={lease:'L100',date:'2026-06-03',charge:c.id,amount:'1300',method:'Check',reference:'1'};
+ assert.throws(()=>L.receive(s,base),/exceeds/);
+ assert.throws(()=>L.receive(s,{...base,amount:'1000',reference:''}),/check number/);
+ const x=L.receive(s,{...base,amount:'1000'});
+ L.deposit(s,{date:'2026-06-04',ids:[x.id]});
+ assert.throws(()=>L.deposit(s,{date:'2026-06-04',ids:[x.id]}),/undeposited/);
+ assert.throws(()=>L.bill(s,{...billInput,unit:'2'}),/valid property/);
+ const huge=L.bill(s,{...billInput,amount:'6200'});
+ assert.throws(()=>L.pay(s,{date:'2026-06-10',ids:[huge.id],reference:'501'}),/Insufficient/);
+});
+test('historical aging uses due dates and as-of payment dates',()=>{
+ const s=L.seed(),b=L.bill(s,billInput);
+ L.pay(s,{date:'2026-06-22',ids:[b.id],reference:'501'});
+ const r=L.report(s,{key:'Unpaid bills by vendor',property:'maple',from:'0001-01-01',to:'2026-06-20'});
+ assert.deepEqual(r.rows[0],['Maple Plumbing','$0.00','$150.00','$0.00','$0.00','$0.00','$150.00']);
+ const x=L.report(s,{key:'Delinquent tenants',property:'birch',from:'0001-01-01',to:'2026-06-30'});
+ assert.equal(x.rows[0][4],'$800.00');
+});
