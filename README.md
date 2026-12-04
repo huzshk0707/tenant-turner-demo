@@ -22,4 +22,4 @@ The archive contains every frame of Vimeo’s 30 fps, 2304 × 1440 rendition, in
 
 ## Buildium accounting training
 
-[Open the Buildium accounting screenshot walkthrough](buildium-accounting/README.md) for rent receipts, bills, seven financial reporting topics and rental owner packets.
+[Follow the accounting course and recording checklist](buildium-accounting/accounting-course.md) to practice one complete month. [Open the Buildium accounting screenshot walkthrough](buildium-accounting/README.md) for rent receipts, bills, seven financial reporting topics and rental owner packets.
