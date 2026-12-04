@@ -19,3 +19,7 @@ The earlier interface and its saved browser data remain available at [Legacy Lea
 - [Download and verify the complete archive](archive.md)
 
 The archive contains every frame of Vimeo’s 30 fps, 2304 × 1440 rendition, including frames with no visible change. The JPEG sequence contains 20,565 frames and runs for 11:25.500. Masks cover the government ID, access credentials and contact fields shown in several sections. The screenshots retain the source dimensions.
+
+## Buildium accounting training
+
+[Open the Buildium accounting screenshot walkthrough](buildium-accounting/README.md) for rent receipts, bills, seven financial reporting topics and rental owner packets.
